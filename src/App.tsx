@@ -5,7 +5,6 @@ import UpdatePrompt from './components/UpdatePrompt'
 import ClosingPage from './pages/ClosingPage'
 import HistoryPage from './pages/HistoryPage'
 import LedgerPage from './pages/LedgerPage'
-import ProductsPage from './pages/ProductsPage'
 import RegisterPage from './pages/RegisterPage'
 import SettingsPage from './pages/SettingsPage'
 import CartProvider from './state/CartProvider'
@@ -17,7 +16,6 @@ export default function App() {
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<RegisterPage />} />
-          <Route path="products" element={<ProductsPage />} />
           <Route path="history" element={<HistoryPage />} />
           <Route path="closing" element={<ClosingPage />} />
           <Route path="ledger" element={<LedgerPage />} />

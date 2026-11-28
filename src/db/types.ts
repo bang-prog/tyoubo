@@ -72,6 +72,10 @@ export type SaleItem = {
   lineTotal: number
   /** 返品済みの数 */
   returnedQty: number
+  /** 押した割引ボタン(10・20・30・50)。unitPriceIncl は割引後の金額。v1.8 から */
+  discountPercent?: number
+  /** 割引する前の定価(税込)。ないときは unitPriceIncl と同じ。v1.8 から */
+  listPriceIncl?: number
 }
 
 /** 1回の返品 */

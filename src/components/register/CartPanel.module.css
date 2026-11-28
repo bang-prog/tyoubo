@@ -59,16 +59,6 @@
   border-bottom: 1px solid var(--line);
 }
 
-.unavailable .info b,
-.unavailable .amount {
-  color: var(--muted);
-  text-decoration: line-through;
-}
-
-.unavailable .info span {
-  color: var(--bad);
-}
-
 .info {
   min-width: 0;
 }
@@ -147,28 +137,15 @@
   font-size: 19px;
 }
 
-/* 支払い方法の切り替え(現金 / カード / 電子マネー / QR) */
-.methods {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--surface-2);
+.info .badge {
+  margin-left: 8px;
+  vertical-align: middle;
 }
 
-.methods button {
-  min-height: 44px;
-  padding: 0 2px;
-  border-radius: 9px;
+.qty .remove {
+  width: auto;
+  margin-left: auto;
+  padding: 0 14px;
   font-size: 14px;
-  font-weight: 700;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.methods button[aria-pressed='true'] {
-  background: var(--surface);
-  color: var(--accent);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  color: var(--bad);
 }

@@ -9,13 +9,14 @@ type Props = {
   total: number
   received: number
   change: number
-  paymentMethod: PaymentMethod
+  /** 省略すると現金(いまは現金だけ) */
+  paymentMethod?: PaymentMethod
   /** 「次のお客様へ」 */
   onNext: () => void
 }
 
 /** 会計の完了画面。現金はお釣りを大きく、キャッシュレスは合計と支払い方法を表示する。 */
-export default function ChangeDialog({ saleNo, total, received, change, paymentMethod, onNext }: Props) {
+export default function ChangeDialog({ saleNo, total, received, change, paymentMethod = 'cash', onNext }: Props) {
   const isCash = paymentMethod === 'cash'
   return (
     <Modal

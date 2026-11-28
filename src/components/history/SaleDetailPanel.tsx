@@ -122,17 +122,24 @@ export default function SaleDetailPanel({ sale }: { sale: SaleDetail }) {
                           type="checkbox"
                           checked={checked}
                           onChange={(e) => toggle(item, e.target.checked)}
-                          aria-label={`${item.productName}を返品する`}
+                          aria-label={`${item.productName} ${formatYen(item.unitPriceIncl)}を返品する`}
                         />
                       )}
                     </td>
                   )}
                   <td>
                     <b className={styles.name}>{item.productName}</b>
-                    <span className={styles.variant}>
-                      {item.color} / {sizeLabel(item.size)}
-                      {item.categoryName && `・${item.categoryName}`}
-                    </span>
+                    {(item.color || item.size) && (
+                      <span className={styles.variant}>
+                        {item.color} / {sizeLabel(item.size)}
+                        {item.categoryName && `・${item.categoryName}`}
+                      </span>
+                    )}
+                    {item.discountPercent && (
+                      <span className={`num ${styles.variant}`}>
+                        定価 {formatYen(item.listPriceIncl ?? item.unitPriceIncl)} から {item.discountPercent}%引き
+                      </span>
+                    )}
                     {/* スマホでは単価と数量の列を省き、ここにまとめて出す */}
                     <span className={`num ${styles.variant} ${styles.narrow}`}>
                       {formatYen(item.unitPriceIncl)} × {item.qty}
@@ -173,8 +180,13 @@ export default function SaleDetailPanel({ sale }: { sale: SaleDetail }) {
         <dd className="num">{formatYen(sale.totalExcl)}</dd>
         <dt>うち消費税</dt>
         <dd className="num">{formatYen(sale.taxAmount)}</dd>
-        <dt>支払い方法</dt>
-        <dd>{PAYMENT_LABELS[method]}</dd>
+        {/* 支払いは現金だけ。前に記録したキャッシュレスの会計のときだけ、方法を出す */}
+        {!isCash && (
+          <>
+            <dt>支払い方法</dt>
+            <dd>{PAYMENT_LABELS[method]}</dd>
+          </>
+        )}
         {/* お預かりとお釣りは現金のときだけ */}
         {isCash && (
           <>
@@ -212,8 +224,8 @@ export default function SaleDetailPanel({ sale }: { sale: SaleDetail }) {
               返金額 <b className={`num ${styles.refundAmount}`}>{formatYen(refundAmount)}</b>
               (うち消費税 {formatYen(refundTax)})
               {isCash
-                ? 'をお客様に現金でお返しし、在庫を戻します。'
-                : `の返金を記録し、在庫を戻します。実際の返金は Square のアプリで${PAYMENT_LABELS[method]}の返金をしてください。`}
+                ? 'をお客様に現金でお返しします。'
+                : `の返金を記録します。実際の返金は Square のアプリで${PAYMENT_LABELS[method]}の返金をしてください。`}
             </p>
             <label className={styles.memoField}>
               メモ(任意)

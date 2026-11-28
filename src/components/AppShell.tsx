@@ -22,11 +22,6 @@ const TABS = [
     ),
   },
   {
-    to: '/products',
-    label: '商品管理',
-    icon: icon(<path d="M9 4l3 2 3-2 5 3-2 4h-2v9H8v-9H6L4 7z" />),
-  },
-  {
     to: '/history',
     label: '会計履歴',
     icon: icon(

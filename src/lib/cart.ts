@@ -1,78 +1,48 @@
 // カートの中身(仕様書 §5 F2)。
-// カートには「どのバリエーションを何点」だけを持ち、商品名や価格は表示するたびに商品データから引く。
-// あとから商品管理で価格を変えても、カートの表示がずれないようにするため。
+// 1行 = カテゴリー + 定価 + 割引後の単価(税込) + 数量 + 押した割引ボタン。商品や在庫とは結びつかない。
 
-import type { ProductView } from '../db/catalog'
 import { cartTotal } from './money'
+import { MAX_QTY, type DiscountPercent, type RegisterCategory } from './categories'
 
-export type CartLine = { variantId: string; qty: number }
+export type CartLine = {
+  /** カートの中で行を区別する id */
+  id: string
+  category: RegisterCategory
+  /** 入力した定価(税込) */
+  listPriceIncl: number
+  /** 割引後の1点の金額(税込)。割引なしなら定価と同じ */
+  unitPriceIncl: number
+  qty: number
+  /** 押した割引ボタン */
+  discountPercent: DiscountPercent | null
+}
 
 export type CartAction =
-  | { type: 'add'; variantId: string }
-  | { type: 'decrement'; variantId: string }
+  | { type: 'add'; line: CartLine }
+  | { type: 'remove'; id: string }
+  | { type: 'setQty'; id: string; qty: number }
   | { type: 'clear' }
+
+const clampQty = (qty: number) => Math.min(MAX_QTY, Math.max(1, Math.trunc(qty)))
 
 export function cartReducer(lines: CartLine[], action: CartAction): CartLine[] {
   switch (action.type) {
     case 'add':
-      return lines.some((l) => l.variantId === action.variantId)
-        ? lines.map((l) => (l.variantId === action.variantId ? { ...l, qty: l.qty + 1 } : l))
-        : [...lines, { variantId: action.variantId, qty: 1 }]
-    case 'decrement':
-      // 0点になったらカートから消す
-      return lines.flatMap((l) => (l.variantId !== action.variantId ? [l] : l.qty > 1 ? [{ ...l, qty: l.qty - 1 }] : []))
+      return [...lines, { ...action.line, qty: clampQty(action.line.qty) }]
+    case 'remove':
+      return lines.filter((l) => l.id !== action.id)
+    case 'setQty':
+      return lines.map((l) => (l.id === action.id ? { ...l, qty: clampQty(action.qty) } : l))
     case 'clear':
       return []
   }
 }
 
-export type CartItemView = {
-  variantId: string
-  qty: number
-  /** false なら、カートに入れたあとに商品やサイズ・色が削除された */
-  available: boolean
-  productName: string
-  size: string
-  color: string
-  unitPriceIncl: number
-  lineTotal: number
-  stock: number
+/** カートの税込合計 */
+export function cartLinesTotal(lines: CartLine[]): number {
+  return cartTotal(lines)
 }
 
-/** カートの中身を、表示に必要な情報と合わせる。 */
-export function buildCartView(lines: CartLine[], products: ProductView[]): CartItemView[] {
-  const byVariant = new Map(products.flatMap((p) => p.variants.map((v) => [v.id, { product: p, variant: v }] as const)))
-  return lines.map((line) => {
-    const found = byVariant.get(line.variantId)
-    if (!found) {
-      return {
-        variantId: line.variantId,
-        qty: line.qty,
-        available: false,
-        productName: '(削除された商品)',
-        size: '',
-        color: '',
-        unitPriceIncl: 0,
-        lineTotal: 0,
-        stock: 0,
-      }
-    }
-    const { product, variant } = found
-    return {
-      variantId: line.variantId,
-      qty: line.qty,
-      available: true,
-      productName: product.name,
-      size: variant.size,
-      color: variant.color,
-      unitPriceIncl: product.priceIncl,
-      lineTotal: product.priceIncl * line.qty,
-      stock: variant.stock,
-    }
-  })
-}
-
-/** カートの税込合計。削除された商品は含めない。 */
-export function cartViewTotal(items: CartItemView[]): number {
-  return cartTotal(items.filter((i) => i.available))
+export function cartCount(lines: CartLine[]): number {
+  return lines.reduce((sum, l) => sum + l.qty, 0)
 }

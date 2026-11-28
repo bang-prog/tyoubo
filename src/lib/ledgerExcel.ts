@@ -112,6 +112,8 @@ export async function buildLedgerWorkbook(data: LedgerData): Promise<ArrayBuffer
       { header: '色', width: 10 },
       { header: 'サイズ', width: 10 },
       { header: '数量', width: 8 },
+      { header: '定価(税込)', width: 12, format: YEN },
+      { header: '割引', width: 8 },
       { header: '単価(税込)', width: 12, format: YEN },
       { header: '金額(税込)', width: 12, format: YEN },
       { header: '返品数', width: 8 },
@@ -126,6 +128,8 @@ export async function buildLedgerWorkbook(data: LedgerData): Promise<ArrayBuffer
         i.color,
         sizeLabel(i.size),
         i.qty,
+        i.listPriceIncl ?? i.unitPriceIncl,
+        i.discountPercent ? `${i.discountPercent}%` : '',
         i.unitPriceIncl,
         i.lineTotal,
         i.returnedQty,
@@ -154,7 +158,7 @@ export async function buildLedgerWorkbook(data: LedgerData): Promise<ArrayBuffer
       r.saleNo,
       r.items
         .map((i) =>
-          i.saleItem ? `${i.saleItem.productName}(${i.saleItem.color}/${sizeLabel(i.saleItem.size)})×${i.qty}` : `×${i.qty}`,
+          i.saleItem ? `${i.saleItem.productName}${i.saleItem.color || i.saleItem.size ? `(${i.saleItem.color}/${sizeLabel(i.saleItem.size)})` : ''}×${i.qty}` : `×${i.qty}`,
         )
         .join('、'),
       r.items.reduce((sum, i) => sum + i.qty, 0),

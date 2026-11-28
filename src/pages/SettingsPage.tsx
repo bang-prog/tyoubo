@@ -113,7 +113,7 @@ export default function SettingsPage() {
           <h3 id="guide-heading" className={styles.heading}>
             使い方
           </h3>
-          <p className="hint">商品の登録、会計、返品、レジ締め、帳簿の出し方、データの守り方を順に説明します。</p>
+          <p className="hint">会計、返品、レジ締め、帳簿の出し方、データの守り方を順に説明します。</p>
           <div className={styles.buttons}>
             <button type="button" className="btn btn-primary" onClick={() => setGuideOpen(true)}>
               使い方を見る
@@ -168,7 +168,7 @@ export default function SettingsPage() {
             </div>
           </dl>
           <p className="hint">
-            全データ(商品、在庫、会計、返品、レジ締め、設定)を1つのファイルに保存します。暗証番号は含みません。
+            全データ(会計、返品、レジ締め、設定など)を1つのファイルに保存します。暗証番号は含みません。
             {BACKUP_DESTINATION_HINT}
           </p>
           {backup.message && <p className="notice">{backup.message}</p>}

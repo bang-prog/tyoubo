@@ -22,7 +22,7 @@ export type CreateSaleInput = {
 }
 
 /** 会計番号 YYYYMMDD-NNN の NNN を、その営業日の最大 + 1 にする */
-async function nextSaleNo(db: AppDB, businessDate: string): Promise<string> {
+export async function nextSaleNo(db: AppDB, businessDate: string): Promise<string> {
   const prefix = businessDate.replaceAll('-', '')
   const sales = await db.sales.where('businessDate').equals(businessDate).toArray()
   const max = sales.reduce((m, s) => Math.max(m, Number(s.saleNo.split('-')[1]) || 0), 0)

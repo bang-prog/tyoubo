@@ -1,48 +1,32 @@
-import type { CartItemView } from '../../lib/cart'
-import { sizeLabel } from '../../lib/labels'
+import type { CartLine } from '../../lib/cart'
+import { MAX_QTY } from '../../lib/categories'
 import { formatYen, splitTax } from '../../lib/money'
-import { PAYMENT_LABELS, PAYMENT_METHODS, PAYMENT_SHORT_LABELS, type PaymentMethod } from '../../lib/payment'
 import styles from './CartPanel.module.css'
 
 type Props = {
-  items: CartItemView[]
+  lines: CartLine[]
   total: number
-  onIncrement: (item: CartItemView) => void
-  onDecrement: (item: CartItemView) => void
+  onQtyChange: (line: CartLine, qty: number) => void
+  onRemove: (line: CartLine) => void
   onClear: () => void
   onPay: () => void
-  /** 選んでいる支払い方法(仕様書 §5 F2) */
-  paymentMethod: PaymentMethod
-  onPaymentMethodChange: (method: PaymentMethod) => void
   /** 消費税率(%)。読み込み中は undefined */
   taxRate?: number
   /** スマホで下から開いたカートを閉じる(PC・iPad では「閉じる」は出ない) */
   onClose?: () => void
 }
 
-/** 会計画面の右側(スマホでは下から開く)。カートの中身と合計、支払い方法、会計に進むボタン。 */
-export default function CartPanel({
-  items,
-  total,
-  onIncrement,
-  onDecrement,
-  onClear,
-  onPay,
-  paymentMethod,
-  onPaymentMethodChange,
-  taxRate,
-  onClose,
-}: Props) {
+/** 会計画面の右側(スマホでは下から開く)。入れたものの一覧と合計、会計に進むボタン。 */
+export default function CartPanel({ lines, total, onQtyChange, onRemove, onClear, onPay, taxRate, onClose }: Props) {
   const { tax, excl } = splitTax(total, taxRate)
-  const count = items.reduce((sum, i) => sum + i.qty, 0)
-  const hasUnavailable = items.some((i) => !i.available)
+  const count = lines.reduce((sum, l) => sum + l.qty, 0)
 
   return (
     <aside className={styles.cart} aria-label="お会計">
       <div className={styles.head}>
         <h2 className={styles.title}>お会計</h2>
         <div className={styles.headButtons}>
-          <button type="button" className="btn btn-sm" onClick={onClear} disabled={items.length === 0}>
+          <button type="button" className="btn btn-sm" onClick={onClear} disabled={lines.length === 0}>
             すべて取り消す
           </button>
           {onClose && (
@@ -54,38 +38,36 @@ export default function CartPanel({
       </div>
 
       <ul className={styles.list}>
-        {items.length === 0 ? (
+        {lines.length === 0 ? (
           <li className={styles.empty}>
-            商品をタップすると
+            カテゴリーと金額を入れて
             <br />
-            ここに追加されます
+            「会計に追加」を押してください
           </li>
         ) : (
-          items.map((item) => (
-            <li key={item.variantId} className={item.available ? styles.line : `${styles.line} ${styles.unavailable}`}>
+          lines.map((line) => (
+            <li key={line.id} className={styles.line}>
               <div className={styles.info}>
-                <b>{item.productName}</b>
-                {item.available ? (
-                  <span>
-                    {item.color} / {sizeLabel(item.size)}・{formatYen(item.unitPriceIncl)}
-                  </span>
-                ) : (
-                  <span>カートから外してください</span>
-                )}
+                <b>
+                  {line.category}
+                  {line.discountPercent !== null && <span className="badge">{line.discountPercent}%割引</span>}
+                </b>
+                <span>
+                  {line.discountPercent !== null && `定価 ${formatYen(line.listPriceIncl)} → `}
+                  {formatYen(line.unitPriceIncl)} × {line.qty}
+                </span>
               </div>
-              <div className={`num ${styles.amount}`}>{formatYen(item.lineTotal)}</div>
+              <div className={`num ${styles.amount}`}>{formatYen(line.unitPriceIncl * line.qty)}</div>
               <div className={styles.qty}>
-                <button type="button" onClick={() => onDecrement(item)} aria-label={`${item.productName}を1つ減らす`}>
+                <button type="button" onClick={() => onQtyChange(line, line.qty - 1)} disabled={line.qty <= 1} aria-label={`${line.category}の数量を1つ減らす`}>
                   −
                 </button>
-                <span className="num">{item.qty}</span>
-                <button
-                  type="button"
-                  onClick={() => onIncrement(item)}
-                  disabled={!item.available}
-                  aria-label={`${item.productName}を1つ増やす`}
-                >
+                <span className="num">{line.qty}</span>
+                <button type="button" onClick={() => onQtyChange(line, line.qty + 1)} disabled={line.qty >= MAX_QTY} aria-label={`${line.category}の数量を1つ増やす`}>
                   ＋
+                </button>
+                <button type="button" className={styles.remove} onClick={() => onRemove(line)} aria-label={`${line.category} ${formatYen(line.unitPriceIncl)}を削除`}>
+                  削除
                 </button>
               </div>
             </li>
@@ -112,30 +94,8 @@ export default function CartPanel({
         </div>
       </div>
 
-      {hasUnavailable && <p className="error">削除された商品がカートに入っています。「−」で外してください。</p>}
-
-      {/* 支払い方法。キャッシュレスの決済は Square のアプリで行い、ここでは記録だけをする */}
-      <div className={styles.methods} role="group" aria-label="支払い方法">
-        {PAYMENT_METHODS.map((m) => (
-          <button
-            key={m}
-            type="button"
-            aria-pressed={paymentMethod === m}
-            aria-label={PAYMENT_LABELS[m]}
-            onClick={() => onPaymentMethodChange(m)}
-          >
-            {PAYMENT_SHORT_LABELS[m]}
-          </button>
-        ))}
-      </div>
-
-      <button
-        type="button"
-        className={`btn btn-primary ${styles.pay}`}
-        onClick={onPay}
-        disabled={items.length === 0 || hasUnavailable}
-      >
-        {paymentMethod === 'cash' ? 'お預かり金額を入力' : `${PAYMENT_LABELS[paymentMethod]}で会計`}
+      <button type="button" className={`btn btn-primary ${styles.pay}`} onClick={onPay} disabled={lines.length === 0}>
+        会計(お預かり金額を入力)
       </button>
     </aside>
   )

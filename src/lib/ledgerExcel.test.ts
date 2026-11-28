@@ -57,7 +57,7 @@ describe('buildLedgerWorkbook', () => {
     const data = await loadLedger(db, 'day', '2026-11', '2026-11-07')
     const wb = await readBack(await buildLedgerWorkbook(data))
     expect(wb.getWorksheet('売上明細')!.getRow(2).values).toEqual([
-      undefined, '20261102-001', '2026-11-02', '12:00', 'シャツ', 'トップス', '白', 'M', 2, 6980, 13960, 1,
+      undefined, '20261102-001', '2026-11-02', '12:00', 'シャツ', 'トップス', '白', 'M', 2, 6980, '', 6980, 13960, 1,
     ])
     const refund = wb.getWorksheet('返品')!.getRow(2)
     expect(refund.getCell(3).value).toBe('20261102-001')

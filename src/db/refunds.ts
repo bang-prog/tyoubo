@@ -88,7 +88,8 @@ export async function createRefund(
       for (const u of updates) {
         await db.saleItems.update(u.saleItemId, { returnedQty: u.returnedQty })
         // 在庫を戻す。商品やサイズ・色が削除済みでも、在庫の数は戻しておく
-        const variant = await db.variants.get(u.variantId)
+        // カテゴリーと金額で入力した会計(variantId が空)は在庫と結びつかないので、戻す在庫はない
+        const variant = u.variantId ? await db.variants.get(u.variantId) : undefined
         if (variant) await db.variants.update(variant.id, { stock: variant.stock + u.qty })
       }
 
