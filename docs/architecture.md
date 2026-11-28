@@ -1,6 +1,6 @@
 # レジ帳簿 アーキテクチャ
 
-- 更新:2026-11-28(v1.8:会計をカテゴリーと金額の入力に作り替え、支払いは現金のみ、商品管理は画面から外した。実機での確認はこれから)
+- 更新:2026-11-28(v1.8:会計をカテゴリーと金額の入力に作り替え、支払いは現金のみ、商品管理は画面から外した。v1.9:会計の削除を追加。実機での確認はこれから)
 - 仕様:[spec.md](spec.md)
 
 図は Mermaid で書いています。GitHub ではそのまま図として表示されます。
@@ -84,6 +84,7 @@ flowchart TB
   subgraph data["データの処理  src/db"]
     catalog["catalog.ts<br/>カテゴリー・商品・在庫<br/>(隠している)"]
     csales["categorySales.ts<br/>会計の保存(v1.8)"]
+    dsale["deleteSale.ts<br/>会計の削除(v1.9)"]
     sales["sales.ts<br/>商品で記録する会計(隠している)<br/>会計番号を振る処理は共通"]
     settings["settings.ts<br/>設定"]
     keep["pin.ts・backup.ts・purge.ts<br/>暗証番号・バックアップ・古いデータの削除"]
@@ -111,6 +112,8 @@ flowchart TB
   csales --> cats
   catalog --> schema
   csales --> schema
+  rest -- "会計の削除" --> dsale
+  dsale --> schema
   csales -- "会計番号" --> sales
   sales --> schema
   settings --> schema
@@ -133,7 +136,7 @@ flowchart TB
 | `src/pages` | タブごとの画面 | `RegisterPage`、`HistoryPage`、`ClosingPage`、`LedgerPage`、`SettingsPage`(`ProductsPage` は残しているが、道もタブも外している) |
 | `src/components` | 画面の部品 | `AppShell`、`Modal`、`PayDialog`(お預かりの電卓)、`ChangeDialog`(完了)、`register/*`(`CategoryEntry` = カテゴリーと金額の入力、`CartPanel` = カート)、`products/*`(今は使わない)、`pin/*`(暗証番号)、`settings/*`、`guide/*`(使い方の説明)、`install/*`(ホーム画面に追加の案内) |
 | `src/state` | タブを切り替えても残す状態 | `CartProvider`(カート) |
-| `src/db` | データの保存・読み込み。入力のチェックとトランザクションもここ | `db.ts`、`categorySales.ts`(会計の保存)、`catalog.ts`・`sales.ts`(商品で記録する古い形。今は使わない)、`settings.ts`、`pin.ts`、`backup.ts`、`purge.ts`、`errors.ts` |
+| `src/db` | データの保存・読み込み。入力のチェックとトランザクションもここ | `db.ts`、`categorySales.ts`(会計の保存)、`deleteSale.ts`(会計の削除)、`catalog.ts`・`sales.ts`(商品で記録する古い形。今は使わない)、`settings.ts`、`pin.ts`、`backup.ts`、`purge.ts`、`errors.ts` |
 | `src/lib` | 計算だけの関数 | `money.ts`、`cashInput.ts`、`cart.ts`、`categories.ts`(固定のカテゴリー・割引)、`time.ts`、`labels.ts`、`payment.ts`(支払い方法。古いデータの表示用)、`variantOptions.ts`(サイズと色の候補。今は使わない)、`id.ts`(id を作る)、`pin.ts`(ハッシュ化)、`storage.ts`(保存状態) |
 | `src/styles` | 色・文字・共通の部品の見た目 | `global.css` |
 
@@ -343,3 +346,4 @@ sequenceDiagram
 | 13 | スマホ対応(仕様書 §10.1) | `AppShell`、各画面の `*.module.css`(幅 760px 以下の指定)、`src/lib/id.ts` | ✅ |
 | 14 | PWA と実機での確認 | `vite.config.ts`、`public/_headers`、`public/*.png`、`UpdatePrompt.tsx`、`install/*`、`src/lib/install.ts` | 🔶 PWA は実装済み。iPhone の実機での確認はこれから |
 | 15 | 会計の作り替え(v1.8):カテゴリーと定価の入力、割引、数量、現金のみ、商品管理を隠す | `src/db/categorySales.ts`、`src/lib/categories.ts`、`src/lib/cart.ts`、`src/components/register/CategoryEntry.tsx`、`CartPanel.tsx`、`RegisterPage.tsx` | ✅ |
+| 16 | 会計の削除と、入力を消すボタン(v1.9) | `src/db/deleteSale.ts`、`SaleDetailPanel.tsx`、`HistoryPage.tsx`、`CategoryEntry.tsx` | ✅ |

@@ -202,3 +202,17 @@
     display: block;
   }
 }
+
+/* 会計の削除 */
+.deleteBar {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.deleteBox {
+  margin-top: 16px;
+  border-color: var(--bad);
+}

@@ -44,14 +44,21 @@ export default function CategoryEntry({ onAdd }: Props) {
     if (category) entryRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
   }, [category])
 
-  function add() {
-    if (!category || amount <= 0) return
-    onAdd({ category, listPriceIncl: listPrice, unitPriceIncl: amount, qty, discountPercent: discount })
-    // 次の入力に備えて空に戻す。カテゴリーも選び直す(前のカテゴリーのまま入れ間違えないように)
+  /** 入力の途中を消して、最初の状態に戻す(カートには触らない) */
+  function clearEntry() {
     setCategory(null)
     dispatch({ type: 'clear' })
     setDiscount(null)
     setQty(1)
+  }
+
+  const touched = category !== null || input !== '' || discount !== null || qty !== 1
+
+  function add() {
+    if (!category || amount <= 0) return
+    onAdd({ category, listPriceIncl: listPrice, unitPriceIncl: amount, qty, discountPercent: discount })
+    // 次の入力に備えて空に戻す。カテゴリーも選び直す(前のカテゴリーのまま入れ間違えないように)
+    clearEntry()
   }
 
   return (
@@ -129,9 +136,14 @@ export default function CategoryEntry({ onAdd }: Props) {
           </p>
         )}
 
-        <button type="button" className={`btn btn-primary ${styles.add}`} onClick={add} disabled={!canAdd}>
-          会計に追加{canAdd && ` (${formatYen(amount * qty)})`}
-        </button>
+        <div className={styles.footer}>
+          <button type="button" className={`btn ${styles.clear}`} onClick={clearEntry} disabled={!touched}>
+            入力を消す
+          </button>
+          <button type="button" className={`btn btn-primary ${styles.add}`} onClick={add} disabled={!canAdd}>
+            会計に追加{canAdd && ` (${formatYen(amount * qty)})`}
+          </button>
+        </div>
       </div>
     </div>
   )

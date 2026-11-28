@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { db } from '../../db/db'
 import { userMessage } from '../../db/errors'
 import type { SaleDetail } from '../../db/history'
+import { deleteSale } from '../../db/deleteSale'
 import { createRefund } from '../../db/refunds'
 import type { SaleItem } from '../../db/types'
 import { sizeLabel } from '../../lib/labels'
@@ -17,10 +18,27 @@ const remainingOf = (item: SaleItem) => item.qty - item.returnedQty
  * 商品にチェックを入れ、返品する数を選び、画面の中で返金額を確認してから確定する。
  * 別の会計を選ぶと作り直される(呼び出し側で key に会計の id を渡す)。
  */
-export default function SaleDetailPanel({ sale }: { sale: SaleDetail }) {
+export default function SaleDetailPanel({
+  sale,
+  dayClosed = false,
+  onDeleted,
+}: {
+  sale: SaleDetail
+  /** この日のレジ締めを保存済みか(削除しても締めの記録は変わらないことを案内する) */
+  dayClosed?: boolean
+  /** 会計を削除したあと(画面がこの会計を閉じ、お知らせを出すため) */
+  onDeleted?: (saleNo: string) => void
+}) {
   /** 返品する明細の id と数 */
   const [selection, setSelection] = useState<Record<string, number>>({})
   const [confirming, setConfirming] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const deleteBoxRef = useRef<HTMLDivElement>(null)
+
+  // 削除の確認を開いたら、スマホでも「削除する」ボタンまで見える位置に動かす
+  useEffect(() => {
+    if (deleting) deleteBoxRef.current?.scrollIntoView?.({ block: 'end', behavior: 'smooth' })
+  }, [deleting])
   const [memo, setMemo] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -37,6 +55,7 @@ export default function SaleDetailPanel({ sale }: { sale: SaleDetail }) {
 
   function resetMessages() {
     setConfirming(false)
+    setDeleting(false)
     setError(null)
     setNotice(null)
   }
@@ -58,6 +77,19 @@ export default function SaleDetailPanel({ sale }: { sale: SaleDetail }) {
       [item.id]: Math.min(remainingOf(item), Math.max(1, (prev[item.id] ?? 1) + delta)),
     }))
     resetMessages()
+  }
+
+  async function confirmDelete() {
+    if (saving) return
+    setSaving(true)
+    setError(null)
+    try {
+      const result = await deleteSale(db, sale.id)
+      onDeleted?.(result.saleNo)
+    } catch (e) {
+      setError(userMessage(e))
+      setSaving(false)
+    }
   }
 
   async function confirmRefund() {
@@ -248,11 +280,47 @@ export default function SaleDetailPanel({ sale }: { sale: SaleDetail }) {
         ) : (
           <div className={styles.returnBar}>
             {selected.length === 0 && <p className="hint">返品する商品にチェックを入れてください。</p>}
-            <button type="button" className="btn" disabled={selected.length === 0} onClick={() => setConfirming(true)}>
+            <button type="button" className="btn" disabled={selected.length === 0} onClick={() => {
+                setDeleting(false)
+                setConfirming(true)
+              }}>
               選択した商品を返品する{selected.length > 0 && `(${formatYen(refundAmount)})`}
             </button>
           </div>
         ))}
+
+      {/* 会計の削除。記録は残さず完全に消す */}
+      {deleting ? (
+        <div ref={deleteBoxRef} className={`${styles.confirm} ${styles.deleteBox}`} role="alert">
+          <p>
+            会計 No.{sale.saleNo}({formatYen(sale.totalIncl)})を<b>完全に削除</b>します。
+            {sale.refunds.length > 0 && `この会計の返品の記録${sale.refunds.length}件も一緒に消えます。`}
+            帳簿・Excel・カテゴリー別の売上からも消え、<b>元に戻せません</b>。
+          </p>
+          {dayClosed && <p className="hint">この日のレジ締めの記録は変わりません。必要ならレジ締めをやり直してください。</p>}
+          <div className={styles.actions}>
+            <button type="button" className="btn btn-danger" onClick={() => void confirmDelete()} disabled={saving}>
+              {saving ? '削除しています…' : '削除する'}
+            </button>
+            <button type="button" className="btn" onClick={() => setDeleting(false)} disabled={saving}>
+              やめる
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className={styles.deleteBar}>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => {
+              resetMessages()
+              setDeleting(true)
+            }}
+          >
+            この会計を削除
+          </button>
+        </div>
+      )}
     </div>
   )
 }

@@ -180,7 +180,18 @@
   font-size: 12px;
 }
 
+.footer {
+  display: flex;
+  gap: 8px;
+}
+
+.clear {
+  flex: none;
+  min-height: 60px;
+}
+
 .add {
+  flex: 1;
   min-height: 60px;
   font-size: 19px;
 }

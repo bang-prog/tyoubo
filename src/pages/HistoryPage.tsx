@@ -19,6 +19,9 @@ export default function HistoryPage() {
 
   const day = useLiveQuery(() => loadDayHistory(db, date), [date])
   const purgedMonths = useLiveQuery(() => getSetting(db, 'purgedMonths'), []) ?? []
+  const closing = useLiveQuery(() => db.closings.get(date), [date])
+  /** 会計を削除したあとのお知らせ */
+  const [deletedNo, setDeletedNo] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   /** スマホで明細を全面に開いているか(仕様書 §10.1)。PC・iPad では一覧と明細を並べるので使わない */
   const [detailOpen, setDetailOpen] = useState(false)
@@ -28,6 +31,7 @@ export default function HistoryPage() {
     setParams(next === today ? {} : { date: next })
     setSelectedId(null)
     setDetailOpen(false)
+    setDeletedNo(null)
   }
 
   // 選んでいる会計がその日になければ、一番新しい会計を表示する
@@ -78,6 +82,12 @@ export default function HistoryPage() {
         )}
       </div>
 
+      {deletedNo && (
+        <p className="notice" role="status">
+          会計 No.{deletedNo} を削除しました。
+        </p>
+      )}
+
       {!day || day.businessDate !== date ? (
         <p className="hint">読み込み中…</p>
       ) : day.sales.length === 0 ? (
@@ -101,7 +111,16 @@ export default function HistoryPage() {
                 ‹ 一覧に戻る
               </button>
               {/* 別の会計を選んだら、返品のチェックなどを消して作り直す */}
-              <SaleDetailPanel key={selected.id} sale={selected} />
+              <SaleDetailPanel
+                key={selected.id}
+                sale={selected}
+                dayClosed={closing !== undefined}
+                onDeleted={(saleNo) => {
+                  setDeletedNo(saleNo)
+                  setSelectedId(null)
+                  setDetailOpen(false)
+                }}
+              />
             </div>
           )}
         </div>
