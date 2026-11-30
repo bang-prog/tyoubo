@@ -1,6 +1,7 @@
 // 設定(settings テーブル)。1つの設定を「キーと値」の1行で保存する。
 
 import type { AppDB } from './db'
+import { isEmailAddress } from '../lib/closingMail'
 import { ValidationError } from './errors'
 
 export type Settings = {
@@ -18,6 +19,8 @@ export type Settings = {
   pinHash: string | null
   pinSalt: string | null
   recoveryHash: string | null
+  /** レジ締めの報告メールの宛先。空なら、メールアプリで宛先を入れる */
+  reportEmail: string
 }
 
 export type SettingKey = keyof Settings
@@ -36,6 +39,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = {
   pinHash: null,
   pinSalt: null,
   recoveryHash: null,
+  reportEmail: '',
 }
 
 export async function getSetting<K extends SettingKey>(db: AppDB, key: K): Promise<Settings[K]> {
@@ -61,4 +65,11 @@ export async function setTaxRate(db: AppDB, rate: number): Promise<void> {
     throw new ValidationError('税率は 0〜30 の整数で入力してください。')
   }
   await setSetting(db, 'taxRate', rate)
+}
+
+/** レジ締めの報告メールの宛先を保存する。空にすると宛先を消す */
+export async function setReportEmail(db: AppDB, text: string): Promise<void> {
+  const email = text.trim()
+  if (email !== '' && !isEmailAddress(email)) throw new ValidationError('メールアドレスの形が正しくありません。')
+  await setSetting(db, 'reportEmail', email)
 }

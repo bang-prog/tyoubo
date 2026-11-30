@@ -9,7 +9,7 @@ import { BACKUP_DESTINATION_HINT, useBackupDownload } from '../components/useBac
 import { parseBackup, type BackupFile } from '../db/backup'
 import { db } from '../db/db'
 import { userMessage } from '../db/errors'
-import { getSetting, setTaxRate } from '../db/settings'
+import { getSetting, setReportEmail, setTaxRate } from '../db/settings'
 import { currentInstallEnv, isIOS, isStandalone } from '../lib/install'
 import { PIN_UNSUPPORTED_MESSAGE, pinSupported } from '../lib/pin'
 import { formatBytes, getStorageStatus, requestPersistentStorage, type StorageStatus } from '../lib/storage'
@@ -17,12 +17,13 @@ import { formatDateTime } from '../lib/time'
 import styles from './SettingsPage.module.css'
 
 async function loadSettings() {
-  const [pinEnabled, lastBackupAt, taxRate] = await Promise.all([
+  const [pinEnabled, lastBackupAt, taxRate, reportEmail] = await Promise.all([
     getSetting(db, 'pinEnabled'),
     getSetting(db, 'lastBackupAt'),
     getSetting(db, 'taxRate'),
+    getSetting(db, 'reportEmail'),
   ])
-  return { pinEnabled, lastBackupAt, taxRate }
+  return { pinEnabled, lastBackupAt, taxRate, reportEmail }
 }
 
 /** 設定(仕様書 §5 設定画面)。暗証番号、バックアップと復元、データの保存状態、税率、バージョン */
@@ -92,6 +93,23 @@ export default function SettingsPage() {
       setTaxNotice('税率を保存しました。これからの会計と返品に使います。')
     } catch (e) {
       setTaxError(userMessage(e))
+    }
+  }
+
+  // ---------- レジ締めのメール ----------
+  const [mailText, setMailText] = useState<string | null>(null)
+  const [mailNotice, setMailNotice] = useState<string | null>(null)
+  const [mailError, setMailError] = useState<string | null>(null)
+
+  async function saveMail() {
+    setMailNotice(null)
+    setMailError(null)
+    try {
+      await setReportEmail(db, mailText ?? '')
+      setMailText(null)
+      setMailNotice('宛先を保存しました。')
+    } catch (e) {
+      setMailError(userMessage(e))
     }
   }
 
@@ -294,6 +312,43 @@ export default function SettingsPage() {
           <p className="hint">衣料品は10%です。変えると、これからの会計と返品の消費税に使います。保存済みの会計は変わりません。</p>
           {taxNotice && <p className="notice">{taxNotice}</p>}
           {taxError && <p className="error">{taxError}</p>}
+        </section>
+
+        {/* ---------- レジ締めのメール ---------- */}
+        <section className="panel" aria-labelledby="mail-heading">
+          <h3 id="mail-heading" className={styles.heading}>
+            レジ締めのメール
+          </h3>
+          <form
+            className={styles.mailForm}
+            onSubmit={(e) => {
+              e.preventDefault()
+              void saveMail()
+            }}
+          >
+            <label className="sr-only" htmlFor="report-email">
+              レジ締めの報告メールの宛先
+            </label>
+            <input
+              id="report-email"
+              type="email"
+              inputMode="email"
+              className="input"
+              placeholder="例:owner@example.com"
+              value={mailText ?? settings.reportEmail}
+              onChange={(e) => setMailText(e.target.value)}
+              autoComplete="off"
+            />
+            <button type="submit" className="btn" disabled={mailText === null || mailText.trim() === settings.reportEmail}>
+              保存
+            </button>
+          </form>
+          <p className="hint">
+            レジ締めを保存したあと、「メールで送る」を押すと、メールアプリがこの宛先で売上の内容を書いた状態で開きます。送信は、メールアプリで押します。
+            空にすると、メールアプリで宛先を入れます。宛先はこの端末に保存し、バックアップに入ります。
+          </p>
+          {mailNotice && <p className="notice">{mailNotice}</p>}
+          {mailError && <p className="error">{mailError}</p>}
         </section>
 
         {/* ---------- 古いデータの削除・バージョン ---------- */}

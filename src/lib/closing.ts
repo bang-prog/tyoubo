@@ -21,6 +21,22 @@ export const DENOMINATIONS: readonly { key: DenominationKey; value: number; labe
 /** 1つの金種で入力できる枚数の上限 */
 export const MAX_COUNT = 99_999
 
+/**
+ * 枚数の枠に文字を打ったあとの、枠の中身(文字列)を決める。
+ * - `replacing`(枠をタップした直後)の最初の入力は、入っていた数字を置き換える(「37」の枠で「5」→「5」)。
+ *   選択の状態には頼らない(Safari では、フォーカス直後の選択が外れることがあるため)。
+ * - 置き換えるときに数字でないもの(文字など)を打っても、入っていた数字は消さず、null(変えない)を返す。
+ * - それ以外は、打った内容のまま。数字以外の文字と、上限の桁数を超える分は取り除く。
+ */
+export function nextCountText(prev: string, typed: string, replacing: boolean): string | null {
+  const clean = (text: string) => text.replace(/\D/g, '').slice(0, String(MAX_COUNT).length)
+  if (replacing && prev !== '' && typed.length > prev.length && typed.startsWith(prev)) {
+    const added = typed.slice(prev.length)
+    return /\d/.test(added) ? clean(added) : null
+  }
+  return clean(typed)
+}
+
 /** 数えた現金 = 金種ごとに「額面 × 枚数」を足したもの */
 export function countedTotal(counts: DenominationCounts): number {
   return DENOMINATIONS.reduce((sum, d) => sum + d.value * (counts[d.key] ?? 0), 0)

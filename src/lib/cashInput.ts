@@ -5,8 +5,8 @@ import { MAX_RECEIVED } from './money'
 
 const MAX_DIGITS = String(MAX_RECEIVED).length // 7桁
 
-/** 電卓の数字キー */
-export const CASH_KEYS = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '0', '00'] as const
+/** 電卓の数字キー。1 2 3 / 4 5 6 / 7 8 9 / 0 00 の順(支払いで 1・2・3 をよく使うため、上に置く) */
+export const CASH_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '00'] as const
 export type CashKey = (typeof CASH_KEYS)[number]
 
 export type CashAction =

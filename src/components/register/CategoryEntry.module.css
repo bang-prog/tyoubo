@@ -73,8 +73,21 @@
 
 .note {
   margin: -6px 0 0;
+  min-height: 1.4em;
   font-size: 12px;
   color: var(--muted);
+}
+
+.note b {
+  font-size: 16px;
+  color: var(--accent);
+}
+
+/* 割引と数量。ふだんは縦に2段 */
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .keys {
@@ -161,25 +174,6 @@
   font-weight: 700;
 }
 
-.after {
-  margin: 0;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  flex-wrap: wrap;
-  font-size: 16px;
-}
-
-.after b {
-  font-size: 26px;
-  color: var(--accent);
-}
-
-.after small {
-  color: var(--muted);
-  font-size: 12px;
-}
-
 .footer {
   display: flex;
   gap: 8px;
@@ -223,5 +217,80 @@
 
   .key {
     min-height: 54px;
+  }
+}
+
+/*
+ * 横向きの iPad など、幅はあるが高さが足りない画面(仕様書 §10.1)。
+ * 縦に積んだ入力欄が画面の高さを超えてスクロールしないよう、ボタンの高さと間隔を画面の高さに合わせて縮める。
+ * 高さ(dvh)で決めるので、大きい iPad では今まで通りの大きさのまま。
+ */
+@media (min-width: 761px) and (max-height: 960px) {
+  .entry {
+    gap: 8px;
+  }
+
+  .categories {
+    gap: 6px;
+  }
+
+  .category {
+    min-height: clamp(40px, 5.6dvh, 64px);
+    padding: 4px 8px;
+    font-size: 15px;
+  }
+
+  .panel {
+    gap: 6px;
+    padding: 10px 14px;
+  }
+
+  .amount {
+    font-size: clamp(30px, 4.6dvh, 40px);
+    line-height: 1.1;
+  }
+
+  .note {
+    margin-top: -2px;
+  }
+
+  .keys {
+    gap: 6px;
+  }
+
+  .key {
+    min-height: clamp(40px, 5.6dvh, 60px);
+    font-size: 22px;
+  }
+
+  /* 割引と数量は、横に並べて1段にする */
+  .options {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .options .row:first-child {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .discounts button {
+    min-height: clamp(40px, 5.2dvh, 52px);
+  }
+
+  .qty button {
+    height: clamp(40px, 5.2dvh, 52px);
+    width: 48px;
+  }
+
+  .qty span {
+    min-width: 40px;
+    font-size: 22px;
+  }
+
+  .clear,
+  .add {
+    min-height: clamp(44px, 6.4dvh, 60px);
   }
 }

@@ -84,3 +84,14 @@
   color: var(--accent);
   font-weight: 700;
 }
+
+.mailForm {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.mailForm input {
+  flex: 1;
+  min-width: 0;
+}

@@ -85,7 +85,16 @@ export default function CategoryEntry({ onAdd }: Props) {
             {formatYen(listPrice)}
           </span>
         </div>
-        <p className={styles.note}>1点の定価(税込)を入れます。割引するときは、下の割引ボタンを押します</p>
+        {/* 割引ボタンを押したら、割引後の金額に置き換える(高さが変わらないように、同じ場所に出す) */}
+        <p className={styles.note} role={discount !== null ? 'status' : undefined}>
+          {discount !== null ? (
+            <>
+              {discount}%引きで <b className="num">{formatYen(amount)}</b>(1円未満は切り捨て)
+            </>
+          ) : (
+            '1点の定価(税込)を入れます。割引するときは、下の割引ボタンを押します'
+          )}
+        </p>
 
         <div className={styles.keys}>
           {CASH_KEYS.map((key) => (
@@ -98,6 +107,7 @@ export default function CategoryEntry({ onAdd }: Props) {
           </button>
         </div>
 
+        <div className={styles.options}>
         <div className={styles.row}>
           <span className={styles.rowLabel}>割引</span>
           <div className={styles.discounts} role="group" aria-label="割引">
@@ -128,13 +138,7 @@ export default function CategoryEntry({ onAdd }: Props) {
             </button>
           </div>
         </div>
-
-        {discount !== null && (
-          <p className={styles.after} role="status">
-            {discount}%引きで <b className="num">{formatYen(amount)}</b>
-            <small>(1円未満は切り捨て)</small>
-          </p>
-        )}
+        </div>
 
         <div className={styles.footer}>
           <button type="button" className={`btn ${styles.clear}`} onClick={clearEntry} disabled={!touched}>

@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import ClosingForm from '../components/closing/ClosingForm'
+import ClosingMail from '../components/closing/ClosingMail'
 import { BACKUP_DESTINATION_HINT, useBackupDownload } from '../components/useBackupDownload'
 import { loadClosingDay } from '../db/closings'
 import { db } from '../db/db'
@@ -39,7 +40,10 @@ export default function ClosingPage() {
             setSaved(true)
           }}
           afterSave={
-            saved && (
+            <>
+              {/* 保存済みのレジ締めがあれば、いつでもメールで送れる */}
+              <ClosingMail day={day} />
+              {saved && (
               <div className={styles.backup}>
                 <h3 className={styles.backupTitle}>続けてバックアップを保存しましょう</h3>
                 <p className="hint">今日までのデータを1つのファイルに保存します。{BACKUP_DESTINATION_HINT}</p>
@@ -49,7 +53,8 @@ export default function ClosingPage() {
                   {backup.busy ? '保存しています…' : 'バックアップを保存'}
                 </button>
               </div>
-            )
+              )}
+            </>
           }
         />
       )}

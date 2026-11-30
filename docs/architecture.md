@@ -1,6 +1,6 @@
 # レジ帳簿 アーキテクチャ
 
-- 更新:2026-11-28(v1.8:会計をカテゴリーと金額の入力に作り替え、支払いは現金のみ、商品管理は画面から外した。v1.9:会計の削除を追加。実機での確認はこれから)
+- 更新:2026-11-28(v1.8:会計をカテゴリーと金額の入力に作り替え、支払いは現金のみ、商品管理は画面から外した。v1.9:会計の削除を追加。v1.10:iPad 横画面の高さ調整、テンキーの並び、レジ締めのメール。実機での確認はこれから)
 - 仕様:[spec.md](spec.md)
 
 図は Mermaid で書いています。GitHub ではそのまま図として表示されます。
@@ -96,6 +96,7 @@ flowchart TB
     cash["cashInput.ts<br/>電卓の入力"]
     cartlib["cart.ts<br/>カートの行・合計"]
     cats["categories.ts<br/>固定の12カテゴリー・割引・割引後の金額"]
+    mail["closingMail.ts<br/>レジ締めのメールの文面・mailto:"]
     time["time.ts<br/>日時・営業日"]
     util["id.ts・pin.ts・storage.ts<br/>id・ハッシュ化・保存状態"]
     pay["payment.ts<br/>支払い方法<br/>(古いデータの表示用)"]
@@ -113,6 +114,7 @@ flowchart TB
   catalog --> schema
   csales --> schema
   rest -- "会計の削除" --> dsale
+  rest -- "レジ締めのメール" --> mail
   dsale --> schema
   csales -- "会計番号" --> sales
   sales --> schema
@@ -137,7 +139,7 @@ flowchart TB
 | `src/components` | 画面の部品 | `AppShell`、`Modal`、`PayDialog`(お預かりの電卓)、`ChangeDialog`(完了)、`register/*`(`CategoryEntry` = カテゴリーと金額の入力、`CartPanel` = カート)、`products/*`(今は使わない)、`pin/*`(暗証番号)、`settings/*`、`guide/*`(使い方の説明)、`install/*`(ホーム画面に追加の案内) |
 | `src/state` | タブを切り替えても残す状態 | `CartProvider`(カート) |
 | `src/db` | データの保存・読み込み。入力のチェックとトランザクションもここ | `db.ts`、`categorySales.ts`(会計の保存)、`deleteSale.ts`(会計の削除)、`catalog.ts`・`sales.ts`(商品で記録する古い形。今は使わない)、`settings.ts`、`pin.ts`、`backup.ts`、`purge.ts`、`errors.ts` |
-| `src/lib` | 計算だけの関数 | `money.ts`、`cashInput.ts`、`cart.ts`、`categories.ts`(固定のカテゴリー・割引)、`time.ts`、`labels.ts`、`payment.ts`(支払い方法。古いデータの表示用)、`variantOptions.ts`(サイズと色の候補。今は使わない)、`id.ts`(id を作る)、`pin.ts`(ハッシュ化)、`storage.ts`(保存状態) |
+| `src/lib` | 計算だけの関数 | `money.ts`、`cashInput.ts`、`cart.ts`、`categories.ts`(固定のカテゴリー・割引)、`closingMail.ts`(レジ締めのメールの文面と mailto:)、`time.ts`、`labels.ts`、`payment.ts`(支払い方法。古いデータの表示用)、`variantOptions.ts`(サイズと色の候補。今は使わない)、`id.ts`(id を作る)、`pin.ts`(ハッシュ化)、`storage.ts`(保存状態) |
 | `src/styles` | 色・文字・共通の部品の見た目 | `global.css` |
 
 **決まりごと**
@@ -346,4 +348,5 @@ sequenceDiagram
 | 13 | スマホ対応(仕様書 §10.1) | `AppShell`、各画面の `*.module.css`(幅 760px 以下の指定)、`src/lib/id.ts` | ✅ |
 | 14 | PWA と実機での確認 | `vite.config.ts`、`public/_headers`、`public/*.png`、`UpdatePrompt.tsx`、`install/*`、`src/lib/install.ts` | 🔶 PWA は実装済み。iPhone の実機での確認はこれから |
 | 15 | 会計の作り替え(v1.8):カテゴリーと定価の入力、割引、数量、現金のみ、商品管理を隠す | `src/db/categorySales.ts`、`src/lib/categories.ts`、`src/lib/cart.ts`、`src/components/register/CategoryEntry.tsx`、`CartPanel.tsx`、`RegisterPage.tsx` | ✅ |
+| 17 | iPad 横画面の高さ調整、テンキーの並び、レジ締めのメール(v1.10) | `CategoryEntry.module.css`、`src/lib/cashInput.ts`、`src/lib/closingMail.ts`、`ClosingMail.tsx`、`SettingsPage.tsx` | ✅ |
 | 16 | 会計の削除と、入力を消すボタン(v1.9) | `src/db/deleteSale.ts`、`SaleDetailPanel.tsx`、`HistoryPage.tsx`、`CategoryEntry.tsx` | ✅ |

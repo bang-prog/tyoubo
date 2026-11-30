@@ -11,7 +11,7 @@ import { disablePin, enablePin, verifyPin, verifyRecoveryCode } from './pin'
 import { firstKeptMonth, listPurgeCandidates, purgeMonths } from './purge'
 import { createRefund } from './refunds'
 import { createSale } from './sales'
-import { getSetting, markExported, setSetting, setTaxRate } from './settings'
+import { getSetting, markExported, setReportEmail, setSetting, setTaxRate } from './settings'
 
 let db: AppDB
 let socks: string
@@ -75,6 +75,18 @@ describe('税率', () => {
     for (const rate of [-1, 31, 8.5, Number.NaN]) {
       await expect(setTaxRate(db, rate)).rejects.toBeInstanceOf(ValidationError)
     }
+  })
+})
+
+describe('レジ締めのメールの宛先', () => {
+  it('メールアドレスの形のものを保存し、空にすると消せる。形が違えば保存しない', async () => {
+    expect(await getSetting(db, 'reportEmail')).toBe('')
+    await setReportEmail(db, '  owner@example.com ')
+    expect(await getSetting(db, 'reportEmail')).toBe('owner@example.com')
+    await expect(setReportEmail(db, 'owner')).rejects.toBeInstanceOf(ValidationError)
+    expect(await getSetting(db, 'reportEmail')).toBe('owner@example.com')
+    await setReportEmail(db, '')
+    expect(await getSetting(db, 'reportEmail')).toBe('')
   })
 })
 

@@ -3,7 +3,15 @@ import { saveClosing, type ClosingDay } from '../../db/closings'
 import { db } from '../../db/db'
 import { userMessage } from '../../db/errors'
 import type { DenominationCounts } from '../../db/types'
-import { countedTotal, DENOMINATIONS, differenceOf, expectedCash, MAX_COUNT, type DenominationKey } from '../../lib/closing'
+import {
+  countedTotal,
+  DENOMINATIONS,
+  differenceOf,
+  expectedCash,
+  MAX_COUNT,
+  nextCountText,
+  type DenominationKey,
+} from '../../lib/closing'
 import { formatYen } from '../../lib/money'
 import { timeOf } from '../../lib/time'
 import styles from './ClosingForm.module.css'
@@ -20,6 +28,7 @@ const STATUS_LABEL = { even: '過不足なし', over: '現金が多い(過剰)',
 
 const toInt = (text: string) => (text === '' ? 0 : Number(text))
 
+
 /** レジ締めの入力欄と、過不足の表示。 */
 export default function ClosingForm({ day, notice, onSaved, afterSave }: Props) {
   const saved = day.saved
@@ -33,6 +42,8 @@ export default function ClosingForm({ day, notice, onSaved, afterSave }: Props) 
       >,
   )
   const [memo, setMemo] = useState(saved?.memo ?? '')
+  /** タップした直後で、最初の入力が数字を置き換える枠 */
+  const [replacing, setReplacing] = useState<DenominationKey | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -48,6 +59,19 @@ export default function ClosingForm({ day, notice, onSaved, afterSave }: Props) 
     const digits = text.replace(/\D/g, '').slice(0, String(MAX_COUNT).length)
     setCounts((prev) => ({ ...prev, [key]: digits }))
     setError(null)
+  }
+
+  /**
+   * 枠に数字を打ったとき。タップした直後の最初の入力は、入っていた数字を置き換える(「37」の枠で「5」→「5」)。
+   * 選択の状態には頼らない(Safari では、フォーカス直後の選択が外れることがあるため)。
+   * 続けて打った数字は後ろに足される。ボタンで増減したときは通常どおり。
+   */
+  function typeCount(key: DenominationKey, text: string) {
+    const next = nextCountText(counts[key], text, replacing === key)
+    // 数字でないものを打っただけのときは、何も変えない(置き換えの待ちも続ける)
+    if (next === null) return
+    setReplacing(null)
+    setCount(key, next)
   }
 
   function step(key: DenominationKey, delta: number) {
@@ -92,7 +116,7 @@ export default function ClosingForm({ day, notice, onSaved, afterSave }: Props) 
 
         <div className="panel">
           <h3 className={styles.heading}>閉店時に数えた現金</h3>
-          <p className="hint">お札・硬貨ごとの枚数を入れると、合計が自動で出ます。</p>
+          <p className="hint">枚数は、真ん中の枠をタップして数字で入力できます(−・＋のボタンでも増減できます)。合計は自動で出ます。</p>
           <div className={styles.tableWrap}>
             <table className={styles.denoms}>
               <tbody>
@@ -109,7 +133,18 @@ export default function ClosingForm({ day, notice, onSaved, afterSave }: Props) 
                           inputMode="numeric"
                           value={counts[d.key]}
                           placeholder="0"
-                          onChange={(e) => setCount(d.key, e.target.value)}
+                          onChange={(e) => typeCount(d.key, e.target.value)}
+                          onFocus={(e) => {
+                            // タップしたら、入っている数字を選んで見せ、最初の入力で置き換える
+                            setReplacing(d.key)
+                            e.currentTarget.select()
+                          }}
+                          onClick={(e) => {
+                            // すでに枠に入っているときにもう一度タップしても、同じく置き換える
+                            setReplacing(d.key)
+                            e.currentTarget.select()
+                          }}
+                          onBlur={() => setReplacing(null)}
                           aria-label={`${d.label}の枚数`}
                         />
                         <button type="button" onClick={() => step(d.key, 1)} aria-label={`${d.label}を1枚増やす`}>

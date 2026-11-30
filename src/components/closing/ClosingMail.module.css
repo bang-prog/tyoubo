@@ -1,0 +1,13 @@
+/* レジ締めを保存したあとの、メールで送る案内 */
+.mail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.title {
+  font-size: 16px;
+}
