@@ -30,8 +30,20 @@
   --gutter-right: max(16px, env(safe-area-inset-right, 0px));
   /* 各画面の下の余白に足すセーフエリア。スマホでは下のタブバーがホームバーをよけるので 0 にする */
   --page-safe-bottom: env(safe-area-inset-bottom, 0px);
+  /*
+   * 画面の上の余白(ステータスバー)。ふだんは端末が教えるセーフエリアをそのまま使う。
+   * ホーム画面から起動した iPad(幅 761px 以上でタッチ操作)は、ステータスバー(Wi-Fi・時刻・充電)が
+   * アプリの上に重なるのに、セーフエリアが 0 と返ってくることがあるので、最低でも 32px は空ける。
+   */
+  --safe-top: env(safe-area-inset-top, 0px);
 
   color-scheme: light;
+}
+
+@media (display-mode: standalone) and (pointer: coarse) and (min-width: 761px) {
+  :root {
+    --safe-top: max(env(safe-area-inset-top, 0px), 32px);
+  }
 }
 
 @media (prefers-color-scheme: dark) {

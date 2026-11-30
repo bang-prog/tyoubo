@@ -3,7 +3,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: max(24px, env(safe-area-inset-top, 0px)) var(--gutter-right) max(24px, env(safe-area-inset-bottom, 0px))
+  padding: max(24px, var(--safe-top)) var(--gutter-right) max(24px, env(safe-area-inset-bottom, 0px))
     var(--gutter-left);
   background: var(--bg);
 }

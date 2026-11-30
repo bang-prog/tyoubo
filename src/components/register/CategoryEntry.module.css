@@ -225,6 +225,21 @@
  * 縦に積んだ入力欄が画面の高さを超えてスクロールしないよう、ボタンの高さと間隔を画面の高さに合わせて縮める。
  * 高さ(dvh)で決めるので、大きい iPad では今まで通りの大きさのまま。
  */
+/*
+ * PC・iPad では、入力欄が画面の高さに余裕があるぶん、電卓のパネルを縦に伸ばし、
+ * 余った高さをテンキーのボタンに配る(ボタンが横長で押しにくくならないように)。
+ */
+@media (min-width: 761px) {
+  .panel {
+    flex: 1 0 auto;
+  }
+
+  .keys {
+    flex: 1 0 auto;
+    grid-template-rows: repeat(4, minmax(44px, 1fr));
+  }
+}
+
 @media (min-width: 761px) and (max-height: 960px) {
   .entry {
     gap: 8px;
@@ -258,9 +273,10 @@
     gap: 6px;
   }
 
+  /* テンキーは、入力欄の余った高さをすべて使って大きくする(最小は 44px) */
   .key {
-    min-height: clamp(40px, 5.6dvh, 60px);
-    font-size: 22px;
+    min-height: 44px;
+    font-size: 30px;
   }
 
   /* 割引と数量は、横に並べて1段にする */

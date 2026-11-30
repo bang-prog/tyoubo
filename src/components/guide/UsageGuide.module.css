@@ -116,7 +116,7 @@
 /* スマホでは高さを画面に合わせて固定し、「次へ」がページごとに上下しないようにする */
 @media (max-width: 760px) {
   .body {
-    min-height: min(620px, calc(100dvh - 60px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+    min-height: min(620px, calc(100dvh - 60px - var(--safe-top) - env(safe-area-inset-bottom, 0px)));
   }
 
   .content {
