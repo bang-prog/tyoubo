@@ -16,3 +16,6 @@ dist-ssr/
 
 # 参考にした画像(アプリの一部ではない)
 IMG_8443.jpeg
+
+# Claude Code の個人設定(各自の端末だけで使う)
+.claude/settings.local.json
